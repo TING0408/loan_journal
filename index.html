@@ -1,0 +1,2469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>借款记录系统</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563eb',
+                        secondary: '#64748b',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#3b82f6',
+                        light: '#f8fafc',
+                        dark: '#1e293b'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        card: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .transition-all-300 {
+                transition: all 300ms ease-in-out;
+            }
+            .glass-effect {
+                background: rgba(255, 255, 255, 0.25);
+                backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.18);
+            }
+            .card-hover {
+                @apply transition-all duration-300 hover:shadow-lg hover:-translate-y-1;
+            }
+            .btn-primary {
+                @apply bg-primary text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-all duration-300;
+            }
+            .btn-success {
+                @apply bg-success text-white px-4 py-2 rounded-md hover:bg-green-700 transition-all duration-300;
+            }
+            .btn-danger {
+                @apply bg-danger text-white px-4 py-2 rounded-md hover:bg-red-700 transition-all duration-300;
+            }
+            .btn-outline {
+                @apply border border-gray-300 px-4 py-2 rounded-md hover:bg-gray-100 transition-all duration-300;
+            }
+            .input-field {
+                @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
+            }
+            .table-header {
+                @apply px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider;
+            }
+            .table-cell {
+                @apply px-6 py-4 whitespace-nowrap text-sm text-gray-900;
+            }
+            .badge {
+                @apply px-2 py-1 text-xs font-semibold rounded-full;
+            }
+            .badge-success {
+                @apply bg-green-100 text-green-800;
+            }
+            .badge-warning {
+                @apply bg-yellow-100 text-yellow-800;
+            }
+            .badge-danger {
+                @apply bg-red-100 text-red-800;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 顶部导航栏 -->
+    <nav class="bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fa fa-book text-primary text-2xl mr-2"></i>
+                    <h1 class="text-xl font-bold text-gray-900">借款记录系统</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <button id="notificationsBtn" class="p-1 rounded-full text-gray-500 hover:text-primary focus:outline-none">
+                            <i class="fa fa-bell text-xl"></i>
+                            <span id="notificationBadge" class="absolute top-0 right-0 h-4 w-4 rounded-full bg-red-500 text-white text-xs flex items-center justify-center">0</span>
+                        </button>
+                        <div id="notificationDropdown" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-md shadow-lg z-10">
+                            <div class="p-3 border-b border-gray-200">
+                                <h3 class="font-medium text-gray-900">通知</h3>
+                            </div>
+                            <div id="notificationList" class="max-h-64 overflow-y-auto">
+                                <!-- 通知内容将通过 JavaScript 动态添加 -->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <button id="userMenuBtn" class="flex items-center space-x-2 focus:outline-none">
+                            <span class="text-sm font-medium text-gray-700">用户</span>
+                            <i class="fa fa-user-circle text-xl text-gray-500"></i>
+                        </button>
+                        <div id="userMenuDropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-10">
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">设置</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">帮助</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">退出</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 欢迎信息和本金概览 -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">欢迎使用借款记录系统</h2>
+                    <p class="text-gray-600 mt-1">今天是 <span id="currentDate"></span></p>
+                </div>
+                <div class="mt-4 md:mt-0">
+                    <div class="bg-gray-100 rounded-lg p-4 inline-flex items-center">
+                        <i class="fa fa-money text-primary text-2xl mr-3"></i>
+                        <div>
+                            <p class="text-sm text-gray-500">当前本金</p>
+                            <p class="text-2xl font-bold text-gray-900" id="currentPrincipal">¥2,000.00</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 功能导航卡片 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow-md p-6 card-hover cursor-pointer" onclick="showTab('dashboard')">
+                <div class="flex items-center">
+                    <div class="bg-blue-100 rounded-full p-3 mr-4">
+                        <i class="fa fa-dashboard text-primary text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-medium text-gray-900">总览</h3>
+                        <p class="text-gray-500 text-sm">查看财务概览</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6 card-hover cursor-pointer" onclick="showTab('loans')">
+                <div class="flex items-center">
+                    <div class="bg-green-100 rounded-full p-3 mr-4">
+                        <i class="fa fa-handshake-o text-success text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-medium text-gray-900">借款记录</h3>
+                        <p class="text-gray-500 text-sm">管理客户借款</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6 card-hover cursor-pointer" onclick="showTab('transactions')">
+                <div class="flex items-center">
+                    <div class="bg-yellow-100 rounded-full p-3 mr-4">
+                        <i class="fa fa-exchange text-warning text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-medium text-gray-900">收支记录</h3>
+                        <p class="text-gray-500 text-sm">记录收入和支出</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6 card-hover cursor-pointer" onclick="showTab('reports')">
+                <div class="flex items-center">
+                    <div class="bg-purple-100 rounded-full p-3 mr-4">
+                        <i class="fa fa-bar-chart text-purple-600 text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-medium text-gray-900">报表</h3>
+                        <p class="text-gray-500 text-sm">生成财务报表</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 内容标签页 -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <!-- 标签页导航 -->
+            <div class="border-b border-gray-200 mb-6">
+                <ul class="flex flex-wrap -mb-px">
+                    <li class="mr-2">
+                        <button class="tab-btn inline-block p-4 border-b-2 border-primary text-primary rounded-t-lg active" data-tab="dashboard">
+                            <i class="fa fa-dashboard mr-2"></i>总览
+                        </button>
+                    </li>
+                    <li class="mr-2">
+                        <button class="tab-btn inline-block p-4 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300 rounded-t-lg" data-tab="loans">
+                            <i class="fa fa-handshake-o mr-2"></i>借款记录
+                        </button>
+                    </li>
+                    <li class="mr-2">
+                        <button class="tab-btn inline-block p-4 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300 rounded-t-lg" data-tab="transactions">
+                            <i class="fa fa-exchange mr-2"></i>收支记录
+                        </button>
+                    </li>
+                    <li class="mr-2">
+                        <button class="tab-btn inline-block p-4 border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300 rounded-t-lg" data-tab="reports">
+                            <i class="fa fa-bar-chart mr-2"></i>报表
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- 总览标签页内容 -->
+            <div id="dashboard" class="tab-content">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                    <div class="bg-blue-50 rounded-lg p-4">
+                        <h3 class="text-sm font-medium text-blue-700">借出总额 (RM)</h3>
+                        <p class="text-2xl font-bold text-gray-900" id="totalLoanedRM">RM 0.00</p>
+                    </div>
+                    <div class="bg-blue-50 rounded-lg p-4">
+                        <h3 class="text-sm font-medium text-blue-700">借出总额 (THB)</h3>
+                        <p class="text-2xl font-bold text-gray-900" id="totalLoanedTHB">฿ 0.00</p>
+                    </div>
+                    <div class="bg-green-50 rounded-lg p-4">
+                        <h3 class="text-sm font-medium text-green-700">总收入 (RM)</h3>
+                        <p class="text-2xl font-bold text-gray-900" id="totalIncomeRM">RM 0.00</p>
+                    </div>
+                    <div class="bg-green-50 rounded-lg p-4">
+                        <h3 class="text-sm font-medium text-green-700">总收入 (THB)</h3>
+                        <p class="text-2xl font-bold text-gray-900" id="totalIncomeTHB">฿ 0.00</p>
+                    </div>
+                    <div class="bg-red-50 rounded-lg p-4">
+                        <h3 class="text-sm font-medium text-red-700">总支出 (RM)</h3>
+                        <p class="text-2xl font-bold text-gray-900" id="totalExpenseRM">RM 0.00</p>
+                    </div>
+                    <div class="bg-red-50 rounded-lg p-4">
+                        <h3 class="text-sm font-medium text-red-700">总支出 (THB)</h3>
+                        <p class="text-2xl font-bold text-gray-900" id="totalExpenseTHB">฿ 0.00</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- 本月收支图表 -->
+                    <div class="bg-white rounded-lg shadow p-4">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">本月收支概览</h3>
+                        <div class="h-64">
+                            <canvas id="monthlyChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- 逾期借款提醒 -->
+                    <div class="bg-white rounded-lg shadow p-4">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-medium text-gray-900">逾期借款提醒</h3>
+                            <span id="overdueCount" class="badge badge-danger">0 笔逾期</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th scope="col" class="table-header">客户名称</th>
+                                        <th scope="col" class="table-header">借款金额</th>
+                                        <th scope="col" class="table-header">到期日期</th>
+                                        <th scope="col" class="table-header">逾期天数</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="overdueLoansList" class="bg-white divide-y divide-gray-200">
+                                    <!-- 逾期借款列表将通过 JavaScript 动态添加 -->
+                                    <tr>
+                                        <td colspan="4" class="table-cell text-center text-gray-500">暂无逾期借款</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 借款记录标签页内容 -->
+            <div id="loans" class="tab-content hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-medium text-gray-900">借款记录管理</h3>
+                    <button id="addLoanBtn" class="btn-primary">
+                        <i class="fa fa-plus mr-2"></i>新增借款
+                    </button>
+                </div>
+
+                <!-- 借款记录筛选器 -->
+                <div class="bg-gray-50 rounded-lg p-4 mb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label for="loanStatusFilter" class="block text-sm font-medium text-gray-700 mb-1">借款状态</label>
+                            <select id="loanStatusFilter" class="input-field">
+                                <option value="all">全部状态</option>
+                                <option value="active">进行中</option>
+                                <option value="completed">已完成</option>
+                                <option value="overdue">已逾期</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="loanDateFrom" class="block text-sm font-medium text-gray-700 mb-1">日期从</label>
+                            <input type="date" id="loanDateFrom" class="input-field">
+                        </div>
+                        <div>
+                            <label for="loanDateTo" class="block text-sm font-medium text-gray-700 mb-1">日期到</label>
+                            <input type="date" id="loanDateTo" class="input-field">
+                        </div>
+                    </div>
+                    <div class="mt-4 flex justify-end">
+                        <button id="filterLoansBtn" class="btn-outline mr-2">
+                            <i class="fa fa-filter mr-2"></i>筛选
+                        </button>
+                        <button id="resetLoansFilterBtn" class="btn-outline">
+                            <i class="fa fa-refresh mr-2"></i>重置
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 借款记录表格 -->
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th scope="col" class="table-header">客户名称</th>
+                                <th scope="col" class="table-header">联系方式</th>
+                                <th scope="col" class="table-header">借款金额</th>
+                                <th scope="col" class="table-header">借款日期</th>
+                                <th scope="col" class="table-header">还款日期</th>
+                                <th scope="col" class="table-header">利息率</th>
+                                <th scope="col" class="table-header">货币类型</th>
+                                <th scope="col" class="table-header">状态</th>
+                                <th scope="col" class="table-header">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="loansList" class="bg-white divide-y divide-gray-200">
+                            <!-- 借款记录列表将通过 JavaScript 动态添加 -->
+                            <tr>
+                                <td colspan="8" class="table-cell text-center text-gray-500">暂无借款记录</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 收支记录标签页内容 -->
+            <div id="transactions" class="tab-content hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-medium text-gray-900">收支记录管理</h3>
+                    <div>
+                        <button id="addIncomeBtn" class="btn-success mr-2">
+                            <i class="fa fa-plus mr-2"></i>新增收入
+                        </button>
+                        <button id="addExpenseBtn" class="btn-danger">
+                            <i class="fa fa-plus mr-2"></i>新增支出
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 收支记录筛选器 -->
+                <div class="bg-gray-50 rounded-lg p-4 mb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label for="transactionTypeFilter" class="block text-sm font-medium text-gray-700 mb-1">交易类型</label>
+                            <select id="transactionTypeFilter" class="input-field">
+                                <option value="all">全部类型</option>
+                                <option value="income">收入</option>
+                                <option value="expense">支出</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="transactionDateFrom" class="block text-sm font-medium text-gray-700 mb-1">日期从</label>
+                            <input type="date" id="transactionDateFrom" class="input-field">
+                        </div>
+                        <div>
+                            <label for="transactionDateTo" class="block text-sm font-medium text-gray-700 mb-1">日期到</label>
+                            <input type="date" id="transactionDateTo" class="input-field">
+                        </div>
+                    </div>
+                    <div class="mt-4 flex justify-end">
+                        <button id="filterTransactionsBtn" class="btn-outline mr-2">
+                            <i class="fa fa-filter mr-2"></i>筛选
+                        </button>
+                        <button id="resetTransactionsFilterBtn" class="btn-outline">
+                            <i class="fa fa-refresh mr-2"></i>重置
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 收支记录表格 -->
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th scope="col" class="table-header">日期</th>
+                                <th scope="col" class="table-header">类型</th>
+                                <th scope="col" class="table-header">描述</th>
+                                <th scope="col" class="table-header">关联借款</th>
+                                <th scope="col" class="table-header">金额</th>
+                                <th scope="col" class="table-header">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionsList" class="bg-white divide-y divide-gray-200">
+                            <!-- 收支记录列表将通过 JavaScript 动态添加 -->
+                            <tr>
+                                <td colspan="6" class="table-cell text-center text-gray-500">暂无收支记录</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 报表标签页内容 -->
+            <div id="reports" class="tab-content hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-medium text-gray-900">财务报表</h3>
+                    <div>
+                        <button id="generateReportBtn" class="btn-primary mr-2">
+                            <i class="fa fa-file-text mr-2"></i>生成报表
+                        </button>
+                        <button id="exportReportBtn" class="btn-outline">
+                            <i class="fa fa-download mr-2"></i>导出
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 报表筛选器 -->
+                <div class="bg-gray-50 rounded-lg p-4 mb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label for="reportType" class="block text-sm font-medium text-gray-700 mb-1">报表类型</label>
+                            <select id="reportType" class="input-field">
+                                <option value="summary">财务摘要</option>
+                                <option value="loans">借款明细</option>
+                                <option value="transactions">收支明细</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="reportDateFrom" class="block text-sm font-medium text-gray-700 mb-1">日期从</label>
+                            <input type="date" id="reportDateFrom" class="input-field">
+                        </div>
+                        <div>
+                            <label for="reportDateTo" class="block text-sm font-medium text-gray-700 mb-1">日期到</label>
+                            <input type="date" id="reportDateTo" class="input-field">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 报表内容 -->
+                <div id="reportContent" class="bg-white rounded-lg shadow p-6">
+                    <div class="text-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-900">财务报表</h2>
+                        <p class="text-gray-500" id="reportDateRange">2025年1月1日 - 2025年12月31日</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="bg-blue-50 rounded-lg p-4">
+                            <h3 class="text-sm font-medium text-blue-700">期初本金</h3>
+                            <p class="text-2xl font-bold text-gray-900" id="reportInitialPrincipal">¥2,000.00</p>
+                        </div>
+                        <div class="bg-green-50 rounded-lg p-4">
+                            <h3 class="text-sm font-medium text-green-700">期间总收入</h3>
+                            <p class="text-2xl font-bold text-gray-900" id="reportTotalIncome">¥0.00</p>
+                        </div>
+                        <div class="bg-red-50 rounded-lg p-4">
+                            <h3 class="text-sm font-medium text-red-700">期间总支出</h3>
+                            <p class="text-2xl font-bold text-gray-900" id="reportTotalExpense">¥0.00</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 rounded-lg p-4 mb-8">
+                        <h3 class="text-lg font-medium text-gray-900 mb-2">期末本金</h3>
+                        <p class="text-3xl font-bold text-gray-900" id="reportFinalPrincipal">¥2,000.00</p>
+                    </div>
+
+                    <!-- 报表图表 -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">收入支出对比</h3>
+                            <div class="h-64">
+                                <canvas id="incomeExpenseChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow p-4">
+                            <h3 class="text-lg font-medium text-gray-900 mb-4">借款状态分布</h3>
+                            <div class="h-64">
+                                <canvas id="loanStatusChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 详细数据表格 -->
+                    <div id="reportDetails">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">详细数据</h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr id="reportTableHeader">
+                                        <th scope="col" class="table-header">日期</th>
+                                        <th scope="col" class="table-header">类型</th>
+                                        <th scope="col" class="table-header">描述</th>
+                                        <th scope="col" class="table-header">金额</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="reportTableBody" class="bg-white divide-y divide-gray-200">
+                                    <!-- 报表详细数据将通过 JavaScript 动态添加 -->
+                                    <tr>
+                                        <td colspan="4" class="table-cell text-center text-gray-500">暂无数据</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框 - 新增借款 -->
+    <div id="addLoanModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl">
+            <div class="border-b border-gray-200 px-6 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-medium text-gray-900">新增借款记录</h3>
+                <button class="close-modal text-gray-400 hover:text-gray-500">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="px-6 py-4">
+                <form id="addLoanForm">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label for="loanCustomerName" class="block text-sm font-medium text-gray-700 mb-1">客户名称 <span class="text-red-500">*</span></label>
+                            <input type="text" id="loanCustomerName" class="input-field" required>
+                        </div>
+                        <div>
+                            <label for="loanCustomerContact" class="block text-sm font-medium text-gray-700 mb-1">联系方式 <span class="text-red-500">*</span></label>
+                            <input type="text" id="loanCustomerContact" class="input-field" required>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label for="loanAmount" class="block text-sm font-medium text-gray-700 mb-1">借款金额 <span class="text-red-500">*</span></label>
+                            <input type="number" id="loanAmount" class="input-field" min="0.01" step="0.01" required>
+                        </div>
+                        <div>
+                            <label for="loanDate" class="block text-sm font-medium text-gray-700 mb-1">借款日期 <span class="text-red-500">*</span></label>
+                            <input type="date" id="loanDate" class="input-field" required>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                        <div>
+                            <label for="loanReturnDate" class="block text-sm font-medium text-gray-700 mb-1">预计还款日期 <span class="text-red-500">*</span></label>
+                            <input type="date" id="loanReturnDate" class="input-field" required>
+                        </div>
+                        <div>
+                            <label for="loanInterestRate" class="block text-sm font-medium text-gray-700 mb-1">利息率 (%) <span class="text-red-500">*</span></label>
+                            <input type="number" id="loanInterestRate" class="input-field" min="0" step="0.01" required>
+                        </div>
+                        <div>
+                            <label for="loanCurrency" class="block text-sm font-medium text-gray-700 mb-1">货币类型 <span class="text-red-500">*</span></label>
+                            <select id="loanCurrency" class="input-field" required>
+                                <option value="THB">泰铢 (฿)</option>
+                                <option value="RM">马币 (RM)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="loanDescription" class="block text-sm font-medium text-gray-700 mb-1">备注</label>
+                        <textarea id="loanDescription" class="input-field" rows="3"></textarea>
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="button" class="close-modal btn-outline mr-2">取消</button>
+                        <button type="submit" class="btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框 - 新增收入 -->
+    <div id="addIncomeModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl">
+            <div class="border-b border-gray-200 px-6 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-medium text-gray-900">新增收入记录</h3>
+                <button class="close-modal text-gray-400 hover:text-gray-500">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="px-6 py-4">
+                <form id="addIncomeForm">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label for="incomeDate" class="block text-sm font-medium text-gray-700 mb-1">日期 <span class="text-red-500">*</span></label>
+                            <input type="date" id="incomeDate" class="input-field" required>
+                        </div>
+                        <div>
+                            <label for="incomeAmount" class="block text-sm font-medium text-gray-700 mb-1">金额 <span class="text-red-500">*</span></label>
+                            <input type="number" id="incomeAmount" class="input-field" min="0.01" step="0.01" required>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="incomeDescription" class="block text-sm font-medium text-gray-700 mb-1">描述 <span class="text-red-500">*</span></label>
+                        <input type="text" id="incomeDescription" class="input-field" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="incomeLoanId" class="block text-sm font-medium text-gray-700 mb-1">关联借款</label>
+                        <select id="incomeLoanId" class="input-field">
+                            <option value="">-- 选择关联借款 --</option>
+                            <!-- 借款选项将通过 JavaScript 动态添加 -->
+                        </select>
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="button" class="close-modal btn-outline mr-2">取消</button>
+                        <button type="submit" class="btn-success">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框 - 新增支出 -->
+    <div id="addExpenseModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl">
+            <div class="border-b border-gray-200 px-6 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-medium text-gray-900">新增支出记录</h3>
+                <button class="close-modal text-gray-400 hover:text-gray-500">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="px-6 py-4">
+                <form id="addExpenseForm">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label for="expenseDate" class="block text-sm font-medium text-gray-700 mb-1">日期 <span class="text-red-500">*</span></label>
+                            <input type="date" id="expenseDate" class="input-field" required>
+                        </div>
+                        <div>
+                            <label for="expenseAmount" class="block text-sm font-medium text-gray-700 mb-1">金额 <span class="text-red-500">*</span></label>
+                            <input type="number" id="expenseAmount" class="input-field" min="0.01" step="0.01" required>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="expenseDescription" class="block text-sm font-medium text-gray-700 mb-1">描述 <span class="text-red-500">*</span></label>
+                        <input type="text" id="expenseDescription" class="input-field" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="expenseCategory" class="block text-sm font-medium text-gray-700 mb-1">支出类别 <span class="text-red-500">*</span></label>
+                        <select id="expenseCategory" class="input-field" required>
+                            <option value="">-- 选择类别 --</option>
+                            <option value="operation">运营费用</option>
+                            <option value="marketing">营销费用</option>
+                            <option value="administrative">管理费用</option>
+                            <option value="other">其他费用</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label for="expenseCurrency" class="block text-sm font-medium text-gray-700 mb-1">货币类型 <span class="text-red-500">*</span></label>
+                        <select id="expenseCurrency" class="input-field" required>
+                            <option value="RM">马币 (RM)</option>
+                            <option value="THB">泰铢 (฿)</option>
+                        </select>
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="button" class="close-modal btn-outline mr-2">取消</button>
+                        <button type="submit" class="btn-danger">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框 - 借款详情 -->
+    <div id="loanDetailModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl">
+            <div class="border-b border-gray-200 px-6 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-medium text-gray-900">借款详情</h3>
+                <button class="close-modal text-gray-400 hover:text-gray-500">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="px-6 py-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-1">客户名称</h4>
+                        <p class="text-lg font-medium text-gray-900" id="detailCustomerName"></p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-1">联系方式</h4>
+                        <p class="text-lg font-medium text-gray-900" id="detailCustomerContact"></p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-1">借款金额</h4>
+                        <p class="text-lg font-medium text-gray-900" id="detailLoanAmount"></p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-1">借款日期</h4>
+                        <p class="text-lg font-medium text-gray-900" id="detailLoanDate"></p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-1">预计还款日期</h4>
+                        <p class="text-lg font-medium text-gray-900" id="detailReturnDate"></p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-1">利息率</h4>
+                        <p class="text-lg font-medium text-gray-900" id="detailInterestRate"></p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-1">货币类型</h4>
+                        <p class="text-lg font-medium text-gray-900" id="detailCurrency"></p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-1">状态</h4>
+                        <p class="text-lg font-medium" id="detailStatus"></p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-1">备注</h4>
+                        <p class="text-lg font-medium text-gray-900" id="detailDescription"></p>
+                    </div>
+                </div>
+
+                <div class="border-t border-gray-200 pt-6">
+                    <h4 class="text-lg font-medium text-gray-900 mb-4">相关交易记录</h4>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th scope="col" class="table-header">日期</th>
+                                    <th scope="col" class="table-header">类型</th>
+                                    <th scope="col" class="table-header">描述</th>
+                                    <th scope="col" class="table-header">金额</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detailTransactionsList" class="bg-white divide-y divide-gray-200">
+                                <!-- 相关交易记录将通过 JavaScript 动态添加 -->
+                                <tr>
+                                    <td colspan="4" class="table-cell text-center text-gray-500">暂无相关交易记录</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex justify-end">
+                    <button id="markAsCompletedBtn" class="btn-success mr-2">
+                        <i class="fa fa-check mr-2"></i>标记为已完成
+                    </button>
+                    <button class="close-modal btn-outline">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框 - 交易详情 -->
+    <div id="transactionDetailModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl">
+            <div class="border-b border-gray-200 px-6 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-medium text-gray-900">交易详情</h3>
+                <button class="close-modal text-gray-400 hover:text-gray-500">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <div class="px-6 py-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-1">日期</h4>
+                        <p class="text-lg font-medium text-gray-900" id="detailTransDate"></p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-1">类型</h4>
+                        <p class="text-lg font-medium" id="detailTransType"></p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-1">描述</h4>
+                        <p class="text-lg font-medium text-gray-900" id="detailTransDescription"></p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-1">金额</h4>
+                        <p class="text-lg font-medium" id="detailTransAmount"></p>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-medium text-gray-500 mb-1">关联借款</h4>
+                        <p class="text-lg font-medium text-gray-900" id="detailTransLoan"></p>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex justify-end">
+                    <button id="deleteTransactionBtn" class="btn-danger mr-2">
+                        <i class="fa fa-trash mr-2"></i>删除
+                    </button>
+                    <button class="close-modal btn-outline">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        // 数据存储
+        const data = {
+            principals: {
+                RM: 2000,
+                THB: 20000
+            },
+            loans: [],
+            transactions: []
+        };
+
+        // 当前编辑的ID
+        let currentLoanId = null;
+        let currentTransactionId = null;
+
+        // DOM 加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化日期
+            initDates();
+            
+            // 初始化标签页
+            initTabs();
+            
+            // 初始化模态框
+            initModals();
+            
+            // 初始化事件监听
+            initEventListeners();
+            
+            // 初始化图表
+            initCharts();
+            
+            // 加载数据
+            loadData();
+            
+            // 更新UI
+            updateUI();
+            
+            // 检查今天到期的借款并显示提醒
+            checkDueTodayLoans();
+        });
+
+        // 初始化日期
+        function initDates() {
+            const today = new Date();
+            const formattedDate = today.toLocaleDateString('zh-CN', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                weekday: 'long'
+            });
+            document.getElementById('currentDate').textContent = formattedDate;
+
+            // 设置默认日期为今天
+            const dateInputs = document.querySelectorAll('input[type="date"]');
+            const todayString = today.toISOString().split('T')[0];
+            
+            dateInputs.forEach(input => {
+                if (!input.value) {
+                    input.value = todayString;
+                }
+            });
+
+            // 设置报表日期范围为当月
+            const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+            const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+            
+            document.getElementById('reportDateFrom').value = startOfMonth.toISOString().split('T')[0];
+            document.getElementById('reportDateTo').value = endOfMonth.toISOString().split('T')[0];
+            
+            document.getElementById('reportDateRange').textContent = 
+                `${startOfMonth.toLocaleDateString('zh-CN')} - ${endOfMonth.toLocaleDateString('zh-CN')}`;
+        }
+
+        // 初始化标签页
+        function initTabs() {
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const tabId = this.getAttribute('data-tab');
+                    showTab(tabId);
+                });
+            });
+        }
+
+        // 显示标签页
+        function showTab(tabId) {
+            // 更新标签按钮样式
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            tabBtns.forEach(btn => {
+                if (btn.getAttribute('data-tab') === tabId) {
+                    btn.classList.add('border-primary', 'text-primary');
+                    btn.classList.remove('border-transparent', 'hover:text-gray-600', 'hover:border-gray-300');
+                } else {
+                    btn.classList.remove('border-primary', 'text-primary');
+                    btn.classList.add('border-transparent', 'hover:text-gray-600', 'hover:border-gray-300');
+                }
+            });
+            
+            // 显示标签内容
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabContents.forEach(content => {
+                content.classList.add('hidden');
+            });
+            
+            document.getElementById(tabId).classList.remove('hidden');
+
+            // 如果是报表标签页，更新报表
+            if (tabId === 'reports') {
+                generateReport();
+            }
+        }
+
+        // 初始化模态框
+        function initModals() {
+            // 关闭模态框按钮
+            const closeButtons = document.querySelectorAll('.close-modal');
+            closeButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const modal = this.closest('.fixed');
+                    modal.classList.add('hidden');
+                });
+            });
+
+            // 点击模态框外部关闭
+            const modals = document.querySelectorAll('.fixed');
+            modals.forEach(modal => {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        this.classList.add('hidden');
+                    }
+                });
+            });
+        }
+
+        // 初始化事件监听
+        function initEventListeners() {
+            // 新增借款按钮
+            document.getElementById('addLoanBtn').addEventListener('click', function() {
+                document.getElementById('addLoanModal').classList.remove('hidden');
+                document.getElementById('addLoanForm').reset();
+                currentLoanId = null;
+            });
+
+            // 新增收入按钮
+            document.getElementById('addIncomeBtn').addEventListener('click', function() {
+                document.getElementById('addIncomeModal').classList.remove('hidden');
+                document.getElementById('addIncomeForm').reset();
+                populateLoanSelect();
+                currentTransactionId = null;
+            });
+
+            // 新增支出按钮
+            document.getElementById('addExpenseBtn').addEventListener('click', function() {
+                document.getElementById('addExpenseModal').classList.remove('hidden');
+                document.getElementById('addExpenseForm').reset();
+                currentTransactionId = null;
+            });
+
+            // 提交新增借款表单
+            document.getElementById('addLoanForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveLoan();
+            });
+
+            // 提交新增收入表单
+            document.getElementById('addIncomeForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveTransaction('income');
+            });
+
+            // 提交新增支出表单
+            document.getElementById('addExpenseForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveTransaction('expense');
+            });
+
+            // 筛选借款记录
+            document.getElementById('filterLoansBtn').addEventListener('click', function() {
+                filterLoans();
+            });
+
+            // 重置借款记录筛选
+            document.getElementById('resetLoansFilterBtn').addEventListener('click', function() {
+                document.getElementById('loanStatusFilter').value = 'all';
+                document.getElementById('loanDateFrom').value = '';
+                document.getElementById('loanDateTo').value = '';
+                filterLoans();
+            });
+
+            // 筛选收支记录
+            document.getElementById('filterTransactionsBtn').addEventListener('click', function() {
+                filterTransactions();
+            });
+
+            // 重置收支记录筛选
+            document.getElementById('resetTransactionsFilterBtn').addEventListener('click', function() {
+                document.getElementById('transactionTypeFilter').value = 'all';
+                document.getElementById('transactionDateFrom').value = '';
+                document.getElementById('transactionDateTo').value = '';
+                filterTransactions();
+            });
+
+            // 生成报表按钮
+            document.getElementById('generateReportBtn').addEventListener('click', function() {
+                generateReport();
+            });
+
+            // 导出报表按钮
+            document.getElementById('exportReportBtn').addEventListener('click', function() {
+                exportReport();
+            });
+
+            // 标记借款为已完成
+            document.getElementById('markAsCompletedBtn').addEventListener('click', function() {
+                markLoanAsCompleted();
+            });
+
+            // 删除交易记录
+            document.getElementById('deleteTransactionBtn').addEventListener('click', function() {
+                deleteTransaction();
+            });
+
+            // 通知按钮
+            document.getElementById('notificationsBtn').addEventListener('click', function() {
+                document.getElementById('notificationDropdown').classList.toggle('hidden');
+                document.getElementById('userMenuDropdown').classList.add('hidden');
+            });
+
+            // 用户菜单按钮
+            document.getElementById('userMenuBtn').addEventListener('click', function() {
+                document.getElementById('userMenuDropdown').classList.toggle('hidden');
+                document.getElementById('notificationDropdown').classList.add('hidden');
+            });
+
+            // 点击页面其他地方关闭下拉菜单
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('#notificationsBtn') && !e.target.closest('#notificationDropdown')) {
+                    document.getElementById('notificationDropdown').classList.add('hidden');
+                }
+                
+                if (!e.target.closest('#userMenuBtn') && !e.target.closest('#userMenuDropdown')) {
+                    document.getElementById('userMenuDropdown').classList.add('hidden');
+                }
+            });
+        }
+
+        // 初始化图表
+        function initCharts() {
+            // 本月收支图表
+            const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+            window.monthlyChart = new Chart(monthlyCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['收入', '支出'],
+                    datasets: [{
+                        label: '金额',
+                        data: [0, 0],
+                        backgroundColor: ['#10b981', '#ef4444'],
+                        borderColor: ['#059669', '#dc2626'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    // 由于图表显示多种货币，这里简化处理，只显示数值
+                                    return value.toFixed(2);
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    // 根据数据集标签确定货币类型
+                                    const label = context.dataset.label;
+                                    let currency = 'THB';
+                                    
+                                    if (label.includes('RM')) {
+                                        currency = 'RM';
+                                    }
+                                    
+                                    return label + ': ' + formatCurrency(context.raw, currency);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 收入支出对比图表
+            const incomeExpenseCtx = document.getElementById('incomeExpenseChart').getContext('2d');
+            window.incomeExpenseChart = new Chart(incomeExpenseCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: '收入',
+                            data: [],
+                            backgroundColor: '#10b981',
+                            borderColor: '#059669',
+                            borderWidth: 1
+                        },
+                        {
+                            label: '支出',
+                            data: [],
+                            backgroundColor: '#ef4444',
+                            borderColor: '#dc2626',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    // 由于图表显示多种货币，这里简化处理，只显示数值
+                                    return value.toFixed(2);
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    // 根据数据集标签确定货币类型
+                                    const label = context.dataset.label;
+                                    let currency = 'THB';
+                                    
+                                    if (label.includes('RM')) {
+                                        currency = 'RM';
+                                    }
+                                    
+                                    return label + ': ' + formatCurrency(context.raw, currency);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 借款状态分布图表
+            const loanStatusCtx = document.getElementById('loanStatusChart').getContext('2d');
+            window.loanStatusChart = new Chart(loanStatusCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['进行中', '已完成', '已逾期'],
+                    datasets: [{
+                        data: [0, 0, 0],
+                        backgroundColor: ['#3b82f6', '#10b981', '#ef4444'],
+                        borderColor: ['#2563eb', '#059669', '#dc2626'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.raw;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${context.label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 加载数据
+        function loadData() {
+            // 从本地存储加载数据
+            const savedData = localStorage.getItem('loanJournalData');
+            
+            if (savedData) {
+                const parsedData = JSON.parse(savedData);
+                
+                // 检查是否是旧的数据结构
+                if (parsedData.principal !== undefined) {
+                    // 迁移旧数据结构到新结构
+                    data.principals = {
+                        RM: parsedData.principal || 2000,
+                        THB: 20000 // 默认值
+                    };
+                } else {
+                    // 使用新的数据结构
+                    data.principals = parsedData.principals || {
+                        RM: 2000,
+                        THB: 20000
+                    };
+                }
+                
+                data.loans = parsedData.loans || [];
+                data.transactions = parsedData.transactions || [];
+            }
+        }
+
+        // 保存数据
+        function saveData() {
+            localStorage.setItem('loanJournalData', JSON.stringify(data));
+        }
+
+        // 更新UI
+        function updateUI() {
+            updatePrincipalDisplay();
+            updateLoansList();
+            updateTransactionsList();
+            updateDashboard();
+            updateNotifications();
+            saveData();
+        }
+
+        // 更新本金显示
+        function updatePrincipalDisplay() {
+            // 更新总览页面的本金显示
+            const principalElement = document.getElementById('currentPrincipal');
+            principalElement.innerHTML = `
+                <div class="flex flex-col">
+                    <span>RM: ${formatCurrency(data.principals.RM, 'RM')}</span>
+                    <span>THB: ${formatCurrency(data.principals.THB, 'THB')}</span>
+                </div>
+            `;
+            
+            // 更新报表页面的本金显示
+            document.getElementById('reportInitialPrincipal').innerHTML = `
+                <div class="flex flex flex flex flex-col">
+                    <span>RM: ${formatCurrency(data.principals.RM, 'RM')}</span>
+                    <span>THB: ${formatCurrency(data.principals.THB, 'THB')}</span>
+                </div>
+            `;
+            document.getElementById('reportFinalPrincipal').innerHTML = `
+                <div class="flex flex flex-col">
+                    <span>RM: ${formatCurrency(data.principals.RM, 'RM')}</span>
+                    <span>THB: ${formatCurrency(data.principals.THB, 'THB')}</span>
+                </div>
+            `;
+        }
+
+        // 更新借款列表
+        function updateLoansList() {
+            const loansList = document.getElementById('loansList');
+            const filteredLoans = filterLoans();
+            
+            if (filteredLoans.length === 0) {
+                loansList.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="table-cell text-center text-gray-500">暂无借款记录</td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            loansList.innerHTML = '';
+            
+            filteredLoans.forEach(loan => {
+                const statusClass = loan.status === 'active' ? 'badge-warning' : 
+                                   loan.status === 'completed' ? 'badge-success' : 'badge-danger';
+                const statusText = loan.status === 'active' ? '进行中' : 
+                                  loan.status === 'completed' ? '已完成' : '已逾期';
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="table-cell">${loan.customerName}</td>
+                    <td class="table-cell">${loan.customerContact}</td>
+                    <td class="table-cell">${formatCurrency(loan.amount, loan.currency)}</td>
+                    <td class="table-cell">${formatDate(loan.date)}</td>
+                    <td class="table-cell">${formatDate(loan.returnDate)}</td>
+                    <td class="table-cell">${loan.interestRate}%</td>
+                    <td class="table-cell">${loan.currency === 'THB' ? '泰铢 (฿)' : '马币 (RM)'}</td>
+                    <td class="table-cell"><span class="badge ${statusClass}">${statusText}</span></td>
+                    <td class="table-cell">
+                        <button class="text-primary hover:text-blue-700 mr-2 view-loan-btn" data-id="${loan.id}">
+                            <i class="fa fa-eye"></i>
+                        </button>
+                        ${loan.status !== 'completed' ? `
+                            <button class="text-success hover:text-green-700 mr-2 edit-loan-btn" data-id="${loan.id}">
+                                <i class="fa fa-pencil"></i>
+                            </button>
+                        ` : ''}
+                    </td>
+                `;
+                
+                loansList.appendChild(row);
+            });
+            
+            // 添加查看借款详情事件
+            document.querySelectorAll('.view-loan-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const loanId = this.getAttribute('data-id');
+                    viewLoanDetail(loanId);
+                });
+            });
+            
+            // 添加编辑借款事件
+            document.querySelectorAll('.edit-loan-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const loanId = this.getAttribute('data-id');
+                    editLoan(loanId);
+                });
+            });
+        }
+
+        // 筛选借款记录
+        function filterLoans() {
+            const statusFilter = document.getElementById('loanStatusFilter').value;
+            const dateFrom = document.getElementById('loanDateFrom').value;
+            const dateTo = document.getElementById('loanDateTo').value;
+            
+            return data.loans.filter(loan => {
+                // 状态筛选
+                if (statusFilter !== 'all' && loan.status !== statusFilter) {
+                    return false;
+                }
+                
+                // 日期筛选
+                if (dateFrom && new Date(loan.date) < new Date(dateFrom)) {
+                    return false;
+                }
+                
+                if (dateTo && new Date(loan.date) > new Date(dateTo)) {
+                    return false;
+                }
+                
+                return true;
+            });
+        }
+
+        // 更新收支列表
+        function updateTransactionsList() {
+            const transactionsList = document.getElementById('transactionsList');
+            const filteredTransactions = filterTransactions();
+            
+            if (filteredTransactions.length === 0) {
+                transactionsList.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="table-cell text-center text-gray-500">暂无收支记录</td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            transactionsList.innerHTML = '';
+            
+            filteredTransactions.forEach(transaction => {
+                const typeClass = transaction.type === 'income' ? 'text-green-600' : 'text-red-600';
+                const typeText = transaction.type === 'income' ? '收入' : '支出';
+                
+                // 查找关联的借款
+                let loanInfo = '-';
+                let currency = 'THB'; // 默认货币
+                
+                if (transaction.type === 'income' && transaction.loanId) {
+                    const loan = data.loans.find(l => l.id === transaction.loanId);
+                    if (loan) {
+                        loanInfo = loan.customerName;
+                        currency = loan.currency; // 收入交易使用关联借款的货币类型
+                    }
+                } else if (transaction.type === 'expense') {
+                    currency = transaction.currency; // 支出交易使用自身的货币类型
+                }
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="table-cell">${formatDate(transaction.date)}</td>
+                    <td class="table-cell"><span class="${typeClass} font-medium">${typeText}</span></td>
+                    <td class="table-cell">${transaction.description}</td>
+                    <td class="table-cell">${loanInfo}</td>
+                    <td class="table-cell ${typeClass} font-medium">${formatCurrency(transaction.amount, currency)}</td>
+                    <td class="table-cell">
+                        <button class="text-primary hover:text-blue-700 mr-2 view-transaction-btn" data-id="${transaction.id}">
+                            <i class="fa fa-eye"></i>
+                        </button>
+                        <button class="text-danger hover:text-red-700 delete-transaction-btn" data-id="${transaction.id}">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                
+                transactionsList.appendChild(row);
+            });
+            
+            // 添加查看交易详情事件
+            document.querySelectorAll('.view-transaction-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const transactionId = this.getAttribute('data-id');
+                    viewTransactionDetail(transactionId);
+                });
+            });
+            
+            // 添加删除交易事件
+            document.querySelectorAll('.delete-transaction-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const transactionId = this.getAttribute('data-id');
+                    confirmDeleteTransaction(transactionId);
+                });
+            });
+        }
+
+        // 筛选收支记录
+        function filterTransactions() {
+            const typeFilter = document.getElementById('transactionTypeFilter').value;
+            const dateFrom = document.getElementById('transactionDateFrom').value;
+            const dateTo = document.getElementById('transactionDateTo').value;
+            
+            return data.transactions.filter(transaction => {
+                // 类型筛选
+                if (typeFilter !== 'all' && transaction.type !== typeFilter) {
+                    return false;
+                }
+                
+                // 日期筛选
+                if (dateFrom && new Date(transaction.date) < new Date(dateFrom)) {
+                    return false;
+                }
+                
+                if (dateTo && new Date(transaction.date) > new Date(dateTo)) {
+                    return false;
+                }
+                
+                return true;
+            });
+        }
+
+        // 更新仪表盘
+        function updateDashboard() {
+            // 按借出总额总额（按货币类型）
+            const totalLoanedByCurrency = data.loans
+                .filter(loan => loan.status !== 'completed')
+                .reduce((acc, loan) => {
+                    if (!acc[loan.currency]) {
+                        acc[loan.currency] = 0;
+                    }
+                    acc[loan.currency] += loan.amount;
+                    return acc;
+                }, {});
+            
+            // 计算总收入（按货币类型）
+            const totalIncomeByCurrency = data.transactions
+                .filter(t => t.type === 'income')
+                .reduce((acc, t) => {
+                    // 收入交易通过关联的借款获取货币类型
+                    if (t.loanId) {
+                        const loan = data.loans.find(l => l.id === t.loanId);
+                        if (loan) {
+                            if (!acc[loan.currency]) {
+                                acc[loan.currency] = 0;
+                            }
+                            acc[loan.currency] += t.amount;
+                        }
+                    }
+                    return acc;
+                }, {});
+            
+            // 计算总支出（按货币类型）
+            const totalExpenseByCurrency = data.transactions
+                .filter(t => t.type === 'expense')
+                .reduce((acc, t) => {
+                    if (!acc[t.currency]) {
+                        acc[t.currency] = 0;
+                    }
+                    acc[t.currency] += t.amount;
+                    return acc;
+                }, {});
+            
+            // 更新显示
+            document.getElementById('totalLoanedRM').textContent = formatCurrency(totalLoanedByCurrency.RM || 0, 'RM');
+            document.getElementById('totalLoanedTHB').textContent = formatCurrency(totalLoanedByCurrency.THB || 0, 'THB');
+            document.getElementById('totalIncomeRM').textContent = formatCurrency(totalIncomeByCurrency.RM || 0, 'RM');
+            document.getElementById('totalIncomeTHB').textContent = formatCurrency(totalIncomeByCurrency.THB || 0, 'THB');
+            document.getElementById('totalExpenseRM').textContent = formatCurrency(totalExpenseByCurrency.RM || 0, 'RM');
+            document.getElementById('totalExpenseTHB').textContent = formatCurrency(totalExpenseByCurrency.THB || 0, 'THB');
+            
+            // 更新本月收支图表（按货币类型）
+            const today = new Date();
+            const currentMonth = today.getMonth();
+            const currentYear = today.getFullYear();
+            
+            // 按货币类型计算本月收入
+            const monthlyIncomeByCurrency = data.transactions
+                .filter(t => t.type === 'income' && 
+                            new Date(t.date).getMonth() === currentMonth && 
+                            new Date(t.date).getFullYear() === currentYear)
+                .reduce((acc, t) => {
+                    if (t.loanId) {
+                        const loan = data.loans.find(l => l.id === t.loanId);
+                        if (loan) {
+                            if (!acc[loan.currency]) {
+                                acc[loan.currency] = 0;
+                            }
+                            acc[loan.currency] += t.amount;
+                        }
+                    }
+                    return acc;
+                }, {});
+            
+            // 按货币类型计算本月支出
+            const monthlyExpenseByCurrency = data.transactions
+                .filter(t => t.type === 'expense' && 
+                            new Date(t.date).getMonth() === currentMonth && 
+                            new Date(t.date).getFullYear() === currentYear)
+                .reduce((acc, t) => {
+                    if (!acc[t.currency]) {
+                        acc[t.currency] = 0;
+                    }
+                    acc[t.currency] += t.amount;
+                    return acc;
+                }, {});
+            
+            // 更新图表数据
+            window.monthlyChart.data.datasets = [
+                {
+                    label: 'RM 收入',
+                    data: [monthlyIncomeByCurrency.RM || 0, 0],
+                    backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'RM 支出',
+                    data: [0, monthlyExpenseByCurrency.RM || 0],
+                    backgroundColor: 'rgba(255, 99, 132, 0.5)',
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'THB 收入',
+                    data: [monthlyIncomeByCurrency.THB || 0, 0],
+                    backgroundColor: 'rgba(75, 192, 192, 0.5)',
+                    borderColor: 'rgba(75, 192, 192, 1)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'THB 支出',
+                    data: [0, monthlyExpenseByCurrency.THB || 0],
+                    backgroundColor: 'rgba(255, 159, 64, 0.5)',
+                    borderColor: 'rgba(255, 159, 64, 1)',
+                    borderWidth: 1
+                }
+            ];
+            window.monthlyChart.update();
+            
+            // 更新逾期借款列表
+            updateOverdueLoansList();
+        }
+
+        // 更新逾期借款列表
+        function updateOverdueLoansList() {
+            const overdueLoansList = document.getElementById('overdueLoansList');
+            const today = new Date();
+            
+            const overdueLoans = data.loans.filter(loan => {
+                return loan.status === 'active' && new Date(loan.returnDate) < today;
+            });
+            
+            // 更新逾期计数
+            document.getElementById('overdueCount').textContent = `${overdueLoans.length} 笔逾期`;
+            document.getElementById('notificationBadge').textContent = overdueLoans.length;
+            
+            if (overdueLoans.length === 0) {
+                overdueLoansList.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="table-cell text-center text-gray-500">暂无逾期借款</td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            overdueLoansList.innerHTML = '';
+            
+            overdueLoans.forEach(loan => {
+                const returnDate = new Date(loan.returnDate);
+                const daysOverdue = Math.floor((today - returnDate) / (1000 * 60 * 60 * 24));
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td class="table-cell">${loan.customerName}</td>
+                    <td class="table-cell">${formatCurrency(loan.amount, loan.currency)}</td>
+                    <td class="table-cell">${formatDate(loan.returnDate)}</td>
+                    <td class="table-cell text-red-600 font-medium">${daysOverdue} 天</td>
+                `;
+                
+                overdueLoansList.appendChild(row);
+            });
+        }
+
+        // 更新通知
+        function updateNotifications() {
+            const notificationList = document.getElementById('notificationList');
+            const today = new Date();
+            
+            // 查找逾期借款
+            const overdueLoans = data.loans.filter(loan => {
+                return loan.status === 'active' && new Date(loan.returnDate) < today;
+            });
+            
+            if (overdueLoans.length === 0) {
+                notificationList.innerHTML = `
+                    <div class="p-3 text-center text-gray-500">
+                        暂无通知
+                    </div>
+                `;
+                return;
+            }
+            
+            notificationList.innerHTML = '';
+            
+            overdueLoans.forEach(loan => {
+                const returnDate = new Date(loan.returnDate);
+                const daysOverdue = Math.floor((today - returnDate) / (1000 * 60 * 60 * 24));
+                
+                const notification = document.createElement('div');
+                notification.className = 'p-3 border-b border-gray-100 hover:bg-gray-50';
+                notification.innerHTML = `
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0">
+                            <i class="fa fa-exclamation-circle text-red-500"></i>
+                        </div>
+                        <div class="ml-3">
+                            <p class="text-sm font-medium text-gray-900">
+                                客户 <span class="font-bold">${loan.customerName}</span> 的借款已逾期
+                            </p>
+                            <p class="text-xs text-gray-500 mt-1">
+                                逾期天数: ${daysOverdue} 天 | 借款金额: ${formatCurrency(loan.amount, loan.currency)}
+                            </p>
+                        </div>
+                    </div>
+                `;
+                
+                notificationList.appendChild(notification);
+            });
+        }
+
+        // 保存借款记录
+        function saveLoan() {
+            const customerName = document.getElementById('loanCustomerName').value;
+            const customerContact = document.getElementById('loanCustomerContact').value;
+            const amount = parseFloat(document.getElementById('loanAmount').value);
+            const date = document.getElementById('loanDate').value;
+            const returnDate = document.getElementById('loanReturnDate').value;
+            const interestRate = parseFloat(document.getElementById('loanInterestRate').value);
+            const currency = document.getElementById('loanCurrency').value;
+            const description = document.getElementById('loanDescription').value;
+            
+            // 验证日期
+            if (new Date(returnDate) <= new Date(date)) {
+                alert('预计还款日期必须晚于借款日期');
+                return;
+            }
+            
+            if (currentLoanId) {
+                // 编辑现有借款
+                const loanIndex = data.loans.findIndex(loan => loan.id === currentLoanId);
+                
+                if (loanIndex !== -1) {
+                    const oldLoan = data.loans[loanIndex];
+                    const amountDifference = amount - oldLoan.amount;
+                    
+                    data.loans[loanIndex] = {
+                        ...oldLoan,
+                        customerName,
+                        customerContact,
+                        amount,
+                        date,
+                        returnDate,
+                        interestRate,
+                        currency,
+                        description
+                    };
+                    
+                    // 更新本金
+                    // 注意：由于涉及多种货币，这里简化处理，实际应用中可能需要汇率转换
+                    // 如果货币类型没有变化，直接更新相应货币的本金
+                    if (oldLoan.currency === currency) {
+                        data.principals[currency] += amountDifference;
+                    } else {
+                        // 如果货币类型发生变化，需要同时更新两种货币的本金
+                        data.principals[oldLoan.currency] += oldLoan.amount; // 归还旧货币的本金
+                        data.principals[currency] -= amount; // 扣除新货币的本金
+                    }
+                }
+            } else {
+                // 创建新借款
+                const newLoan = {
+                    id: generateId(),
+                    customerName,
+                    customerContact,
+                    amount,
+                    date,
+                    returnDate,
+                    interestRate,
+                    currency,
+                    description,
+                    status: 'active'
+                };
+                
+                data.loans.push(newLoan);
+                
+                // 更新本金
+                // 注意：由于涉及多种货币，这里简化处理，实际应用中可能需要汇率转换
+                data.principals[currency] -= amount;
+            }
+            
+            // 关闭模态框
+            document.getElementById('addLoanModal').classList.add('hidden');
+            
+            // 更新UI
+            updateUI();
+            
+            // 显示成功消息
+            alert(currentLoanId ? '借款记录已更新' : '借款记录已添加');
+        }
+
+        // 保存交易记录
+        function saveTransaction(type) {
+            let amount, date, description, loanId, category;
+            
+            if (type === 'income') {
+                amount = parseFloat(document.getElementById('incomeAmount').value);
+                date = document.getElementById('incomeDate').value;
+                description = document.getElementById('incomeDescription').value;
+                loanId = document.getElementById('incomeLoanId').value;
+                
+                // 如果关联了借款，检查借款是否存在
+                if (loanId && !data.loans.some(loan => loan.id === loanId)) {
+                    alert('关联的借款不存在');
+                    return;
+                }
+            } else {
+                amount = parseFloat(document.getElementById('expenseAmount').value);
+                date = document.getElementById('expenseDate').value;
+                description = document.getElementById('expenseDescription').value;
+                category = document.getElementById('expenseCategory').value;
+                
+                // 检查是否选择了类别
+                if (!category) {
+                    alert('请选择支出类别');
+                    return;
+                }
+            }
+            
+            if (currentTransactionId) {
+                // 编辑现有交易
+                const transactionIndex = data.transactions.findIndex(t => t.id === currentTransactionId);
+                
+                if (transactionIndex !== -1) {
+                    const oldTransaction = data.transactions[transactionIndex];
+                    const amountDifference = amount - oldTransaction.amount;
+                    
+                    // 更新本金
+                    if (oldTransaction.type === 'income') {
+                        // 收入交易，根据关联借款的货币类型更新本金
+                        if (oldTransaction.loanId) {
+                            const loan = data.loans.find(l => l.id === oldTransaction.loanId);
+                            if (loan) {
+                                data.principals[loan.currency] -= oldTransaction.amount;
+                            }
+                        }
+                    } else {
+                        // 支出交易，根据交易的货币类型更新本金
+                        data.principals[oldTransaction.currency] += oldTransaction.amount;
+                    }
+                    
+                    data.transactions[transactionIndex] = {
+                        ...oldTransaction,
+                        amount,
+                        date,
+                        description,
+                        ...(type === 'income' ? { loanId } : { category })
+                    };
+                    
+                    // 更新本金
+                    if (type === 'income') {
+                        // 收入交易，根据关联借款的货币类型更新本金
+                        if (loanId) {
+                            const loan = data.loans.find(l => l.id === loanId);
+                            if (loan) {
+                                data.principals[loan.currency] += amount;
+                            }
+                        }
+                    } else {
+                        // 支出交易，根据交易的货币类型更新本金
+                        const currency = document.getElementById('expenseCurrency').value;
+                        data.principals[currency] -= amount;
+                    }
+                }
+            } else {
+                // 创建新交易
+                const newTransaction = {
+                    id: generateId(),
+                    type,
+                    amount,
+                    date,
+                    description,
+                    ...(type === 'income' ? { loanId } : { category }),
+                    ...(type === 'expense' ? { currency: document.getElementById('expenseCurrency').value } : {})
+                };
+                
+                data.transactions.push(newTransaction);
+                
+                // 更新本金
+                if (type === 'income') {
+                    // 收入交易，根据关联借款的货币类型更新本金
+                    if (loanId) {
+                        const loan = data.loans.find(l => l.id === loanId);
+                        if (loan) {
+                            data.principals[loan.currency] += amount;
+                        }
+                    }
+                } else {
+                    // 支出交易，根据交易的货币类型更新本金
+                    const currency = document.getElementById('expenseCurrency').value;
+                    data.principals[currency] -= amount;
+                }
+            }
+            
+            // 关闭模态框
+            document.getElementById(type === 'income' ? 'addIncomeModal' : 'addExpenseModal').classList.add('hidden');
+            
+            // 更新UI
+            updateUI();
+            
+            // 显示成功消息
+            alert(currentTransactionId ? '交易记录已更新' : `${type === 'income' ? '收入' : '支出'}记录已添加`);
+        }
+
+        // 查看借款详情
+        function viewLoanDetail(loanId) {
+            const loan = data.loans.find(l => l.id === loanId);
+            
+            if (!loan) {
+                alert('借款记录不存在');
+                return;
+            }
+            
+            // 填充详情
+            document.getElementById('detailCustomerName').textContent = loan.customerName;
+            document.getElementById('detailCustomerContact').textContent = loan.customerContact;
+            document.getElementById('detailLoanAmount').textContent = formatCurrency(loan.amount, loan.currency);
+            document.getElementById('detailLoanDate').textContent = formatDate(loan.date);
+            document.getElementById('detailReturnDate').textContent = formatDate(loan.returnDate);
+            document.getElementById('detailInterestRate').textContent = `${loan.interestRate}%`;
+            document.getElementById('detailCurrency').textContent = loan.currency === 'THB' ? '泰铢 (฿)' : '马币 (RM)';
+            
+            const statusElement = document.getElementById('detailStatus');
+            const statusClass = loan.status === 'active' ? 'text-yellow-600' : 
+                               loan.status === 'completed' ? 'text-green-600' : 'text-red-600';
+            const statusText = loan.status === 'active' ? '进行中' : 
+                              loan.status === 'completed' ? '已完成' : '已逾期';
+            
+            statusElement.textContent = statusText;
+            statusElement.className = `text-lg font-medium ${statusClass}`;
+            
+            document.getElementById('detailDescription').textContent = loan.description || '无';
+            
+            // 查找相关交易
+            const relatedTransactions = data.transactions.filter(t => t.loanId === loan.id);
+            
+            const transactionsList = document.getElementById('detailTransactionsList');
+            
+            if (relatedTransactions.length === 0) {
+                transactionsList.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="table-cell text-center text-gray-500">暂无相关交易记录</td>
+                    </tr>
+                `;
+            } else {
+                transactionsList.innerHTML = '';
+                
+                relatedTransactions.forEach(transaction => {
+                    const typeClass = transaction.type === 'income' ? 'text-green-600' : 'text-red-600';
+                    const typeText = transaction.type === 'income' ? '收入' : '支出';
+                    
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="table-cell">${formatDate(transaction.date)}</td>
+                        <td class="table-cell"><span class="${typeClass} font-medium">${typeText}</span></td>
+                        <td class="table-cell">${transaction.description}</td>
+                        <td class="table-cell ${typeClass} font-medium">${formatCurrency(transaction.amount, loan.currency)}</td>
+                    `;
+                    
+                    transactionsList.appendChild(row);
+                });
+            }
+            
+            // 设置当前借款ID
+            currentLoanId = loan.id;
+            
+            // 显示/隐藏标记为已完成按钮
+            const markAsCompletedBtn = document.getElementById('markAsCompletedBtn');
+            if (loan.status === 'completed') {
+                markAsCompletedBtn.classList.add('hidden');
+            } else {
+                markAsCompletedBtn.classList.remove('hidden');
+            }
+            
+            // 显示模态框
+            document.getElementById('loanDetailModal').classList.remove('hidden');
+        }
+
+        // 查看交易详情
+        function viewTransactionDetail(transactionId) {
+            const transaction = data.transactions.find(t => t.id === transactionId);
+            
+            if (!transaction) {
+                alert('交易记录不存在');
+                return;
+            }
+            
+            // 填充详情
+            document.getElementById('detailTransDate').textContent = formatDate(transaction.date);
+            
+            const typeElement = document.getElementById('detailTransType');
+            const typeClass = transaction.type === 'income' ? 'text-green-600' : 'text-red-600';
+            const typeText = transaction.type === 'income' ? '收入' : '支出';
+            
+            typeElement.textContent = typeText;
+            typeElement.className = `text-lg font-medium ${typeClass}`;
+            
+            document.getElementById('detailTransDescription').textContent = transaction.description;
+            
+            const amountElement = document.getElementById('detailTransAmount');
+            amountElement.textContent = formatCurrency(transaction.amount);
+            amountElement.className = `text-lg font-medium ${typeClass}`;
+            
+            // 查找关联的借款
+            let loanInfo = '-';
+            if (transaction.loanId) {
+                const loan = data.loans.find(l => l.id === transaction.loanId);
+                if (loan) {
+                    loanInfo = loan.customerName;
+                }
+            }
+            
+            document.getElementById('detailTransLoan').textContent = loanInfo;
+            
+            // 设置当前交易ID
+            currentTransactionId = transaction.id;
+            
+            // 显示模态框
+            document.getElementById('transactionDetailModal').classList.remove('hidden');
+        }
+
+        // 编辑借款
+        function editLoan(loanId) {
+            const loan = data.loans.find(l => l.id === loanId);
+            
+            if (!loan) {
+                alert('借款记录不存在');
+                return;
+            }
+            
+            // 填充表单
+            document.getElementById('loanCustomerName').value = loan.customerName;
+            document.getElementById('loanCustomerContact').value = loan.customerContact;
+            document.getElementById('loanAmount').value = loan.amount;
+            document.getElementById('loanDate').value = loan.date;
+            document.getElementById('loanReturnDate').value = loan.returnDate;
+            document.getElementById('loanInterestRate').value = loan.interestRate;
+            document.getElementById('loanCurrency').value = loan.currency || 'THB';
+            document.getElementById('loanDescription').value = loan.description || '';
+            
+            // 设置当前借款ID
+            currentLoanId = loan.id;
+            
+            // 显示模态框
+            document.getElementById('addLoanModal').classList.remove('hidden');
+        }
+
+        // 标记借款为已完成
+        function markLoanAsCompleted() {
+            if (!currentLoanId) {
+                alert('请选择要标记的借款');
+                return;
+            }
+            
+            const loanIndex = data.loans.findIndex(loan => loan.id === currentLoanId);
+            
+            if (loanIndex !== -1) {
+                data.loans[loanIndex].status = 'completed';
+                
+                // 关闭模态框
+                document.getElementById('loanDetailModal').classList.add('hidden');
+                
+                // 更新UI
+                updateUI();
+                
+                // 显示成功消息
+                alert('借款已标记为已完成');
+            }
+        }
+
+        // 确认删除交易
+        function confirmDeleteTransaction(transactionId) {
+            if (confirm('确定要删除这条交易记录吗？')) {
+                deleteTransactionById(transactionId);
+            }
+        }
+
+        // 删除交易
+        function deleteTransaction() {
+            if (!currentTransactionId) {
+                alert('请选择要删除的交易');
+                return;
+            }
+            
+            if (confirm('确定要删除这条交易记录吗？')) {
+                deleteTransactionById(currentTransactionId);
+                
+                // 关闭模态框
+                document.getElementById('transactionDetailModal').classList.add('hidden');
+            }
+        }
+
+        // 根据ID删除交易
+        function deleteTransactionById(transactionId) {
+            const transactionIndex = data.transactions.findIndex(t => t.id === transactionId);
+            
+            if (transactionIndex !== -1) {
+                const transaction = data.transactions[transactionIndex];
+                
+                // 更新本金
+                if (transaction.type === 'income') {
+                    // 收入交易，根据关联借款的货币类型更新本金
+                    if (transaction.loanId) {
+                        const loan = data.loans.find(l => l.id === transaction.loanId);
+                        if (loan) {
+                            data.principals[loan.currency] -= transaction.amount;
+                        }
+                    }
+                } else {
+                    // 支出交易，根据交易的货币类型更新本金
+                    data.principals[transaction.currency] += transaction.amount;
+                }
+                
+                // 删除交易
+                data.transactions.splice(transactionIndex, 1);
+                
+                // 更新UI
+                updateUI();
+                
+                // 显示成功消息
+                alert('交易记录已删除');
+            }
+        }
+
+        // 生成报表
+        function generateReport() {
+            const reportType = document.getElementById('reportType').value;
+            const dateFrom = document.getElementById('reportDateFrom').value;
+            const dateTo = document.getElementById('reportDateTo').value;
+            
+            // 更新报表日期范围
+            document.getElementById('reportDateRange').textContent = 
+                `${formatDate(dateFrom)} - ${formatDate(dateTo)}`;
+            
+            // 筛选数据
+            const filteredLoans = data.loans.filter(loan => {
+                return new Date(loan.date) >= new Date(dateFrom) && 
+                       new Date(loan.date) <= new Date(dateTo);
+            });
+            
+            const filteredTransactions = data.transactions.filter(transaction => {
+                return new Date(transaction.date) >= new Date(dateFrom) && 
+                       new Date(transaction.date) <= new Date(dateTo);
+            });
+            
+            // 计算期间总收入和总支出
+            const totalIncome = filteredTransactions
+                .filter(t => t.type === 'income')
+                .reduce((sum, t) => sum + t.amount, 0);
+            
+            const totalExpense = filteredTransactions
+                .filter(t => t.type === 'expense')
+                .reduce((sum, t) => sum + t.amount, 0);
+            
+            // 更新报表显示
+            document.getElementById('reportTotalIncome').textContent = formatCurrency(totalIncome);
+            document.getElementById('reportTotalExpense').textContent = formatCurrency(totalExpense);
+            document.getElementById('reportFinalPrincipal').textContent = formatCurrency(data.principal);
+            
+            // 更新图表
+            updateReportCharts(filteredLoans, filteredTransactions, dateFrom, dateTo);
+            
+            // 更新详细数据表格
+            updateReportTable(reportType, filteredLoans, filteredTransactions);
+        }
+
+        // 更新报表图表
+        function updateReportCharts(loans, transactions, dateFrom, dateTo) {
+            // 收入支出对比图表
+            const startDate = new Date(dateFrom);
+            const endDate = new Date(dateTo);
+            
+            // 计算月份差异
+            const monthsDiff = (endDate.getFullYear() - startDate.getFullYear()) * 12 + 
+                              (endDate.getMonth() - startDate.getMonth()) + 1;
+            
+            const labels = [];
+            const incomeData = [];
+            const expenseData = [];
+            
+            for (let i = 0; i < monthsDiff; i++) {
+                const currentDate = new Date(startDate);
+                currentDate.setMonth(startDate.getMonth() + i);
+                
+                const monthLabel = currentDate.toLocaleDateString('zh-CN', { month: 'short' });
+                labels.push(monthLabel);
+                
+                // 计算当月收入
+                const monthlyIncome = transactions
+                    .filter(t => t.type === 'income' && 
+                                new Date(t.date).getMonth() === currentDate.getMonth() && 
+                                new Date(t.date).getFullYear() === currentDate.getFullYear())
+                    .reduce((sum, t) => sum + t.amount, 0);
+                
+                incomeData.push(monthlyIncome);
+                
+                // 计算当月支出
+                const monthlyExpense = transactions
+                    .filter(t => t.type === 'expense' && 
+                                new Date(t.date).getMonth() === currentDate.getMonth() && 
+                                new Date(t.date).getFullYear() === currentDate.getFullYear())
+                    .reduce((sum, t) => sum + t.amount, 0);
+                
+                expenseData.push(monthlyExpense);
+            }
+            
+            window.incomeExpenseChart.data.labels = labels;
+            window.incomeExpenseChart.data.datasets[0].data = incomeData;
+            window.incomeExpenseChart.data.datasets[1].data = expenseData;
+            window.incomeExpenseChart.update();
+            
+            // 借款状态分布图表
+            const activeLoans = loans.filter(loan => loan.status === 'active').length;
+            const completedLoans = loans.filter(loan => loan.status === 'completed').length;
+            const overdueLoans = loans.filter(loan => loan.status === 'overdue').length;
+            
+            window.loanStatusChart.data.datasets[0].data = [activeLoans, completedLoans, overdueLoans];
+            window.loanStatusChart.update();
+        }
+
+        // 更新报表详细数据表格
+        function updateReportTable(reportType, loans, transactions) {
+            const tableHeader = document.getElementById('reportTableHeader');
+            const tableBody = document.getElementById('reportTableBody');
+            
+            if (reportType === 'summary') {
+                // 财务摘要
+                tableHeader.innerHTML = `
+                    <th scope="col" class="table-header">日期</th>
+                    <th scope="col" class="table-header">类型</th>
+                    <th scope="col" class="table-header">描述</th>
+                    <th scope="col" class="table-header">金额</th>
+                `;
+                
+                // 合并借款和交易数据
+                const combinedData = [];
+                
+                loans.forEach(loan => {
+                    combinedData.push({
+                        date: loan.date,
+                        type: 'loan',
+                        description: `借款给 ${loan.customerName}`,
+                        amount: -loan.amount
+                    });
+                });
+                
+                transactions.forEach(transaction => {
+                    combinedData.push({
+                        date: transaction.date,
+                        type: transaction.type,
+                        description: transaction.description,
+                        amount: transaction.type === 'income' ? transaction.amount : -transaction.amount
+                    });
+                });
+                
+                // 按日期排序
+                combinedData.sort((a, b) => new Date(a.date) - new Date(b.date));
+                
+                if (combinedData.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="4" class="table-cell text-center text-gray-500">暂无数据</td>
+                        </tr>
+                    `;
+                } else {
+                    tableBody.innerHTML = '';
+                    
+                    combinedData.forEach(item => {
+                        const typeClass = item.type === 'income' ? 'text-green-600' : 
+                                        item.type === 'expense' || item.type === 'loan' ? 'text-red-600' : 'text-gray-600';
+                        const typeText = item.type === 'income' ? '收入' : 
+                                       item.type === 'expense' ? '支出' : 
+                                       item.type === 'loan' ? '借款' : '其他';
+                        
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td class="table-cell">${formatDate(item.date)}</td>
+                            <td class="table-cell"><span class="${typeClass} font-medium">${typeText}</span></td>
+                            <td class="table-cell">${item.description}</td>
+                            <td class="table-cell ${typeClass} font-medium">${formatCurrency(item.amount)}</td>
+                        `;
+                        
+                        tableBody.appendChild(row);
+                    });
+                }
+            } else if (reportType === 'loans') {
+                // 借款明细
+                tableHeader.innerHTML = `
+                    <th scope="col" class="table-header">客户名称</th>
+                    <th scope="col" class="table-header">联系方式</th>
+                    <th scope="col" class="table-header">借款金额</th>
+                    <th scope="col" class="table-header">借款日期</th>
+                    <th scope="col" class="table-header">还款日期</th>
+                    <th scope="col" class="table-header">状态</th>
+                `;
+                
+                if (loans.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="table-cell text-center text-gray-500">暂无借款记录</td>
+                        </tr>
+                    `;
+                } else {
+                    tableBody.innerHTML = '';
+                    
+                    loans.forEach(loan => {
+                        const statusClass = loan.status === 'active' ? 'badge-warning' : 
+                                           loan.status === 'completed' ? 'badge-success' : 'badge-danger';
+                        const statusText = loan.status === 'active' ? '进行中' : 
+                                          loan.status === 'completed' ? '已完成' : '已逾期';
+                        
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td class="table-cell">${loan.customerName}</td>
+                            <td class="table-cell">${loan.customerContact}</td>
+                            <td class="table-cell">${formatCurrency(loan.amount, loan.currency)}</td>
+                            <td class="table-cell">${formatDate(loan.date)}</td>
+                            <td class="table-cell">${formatDate(loan.returnDate)}</td>
+                            <td class="table-cell"><span class="badge ${statusClass}">${statusText}</span></td>
+                        `;
+                        
+                        tableBody.appendChild(row);
+                    });
+                }
+            } else if (reportType === 'transactions') {
+                // 收支明细
+                tableHeader.innerHTML = `
+                    <th scope="col" class="table-header">日期</th>
+                    <th scope="col" class="table-header">类型</th>
+                    <th scope="col" class="table-header">描述</th>
+                    <th scope="col" class="table-header">关联借款</th>
+                    <th scope="col" class="table-header">金额</th>
+                `;
+                
+                if (transactions.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="table-cell text-center text-gray-500">暂无收支记录</td>
+                        </tr>
+                    `;
+                } else {
+                    tableBody.innerHTML = '';
+                    
+                    transactions.forEach(transaction => {
+                        const typeClass = transaction.type === 'income' ? 'text-green-600' : 'text-red-600';
+                        const typeText = transaction.type === 'income' ? '收入' : '支出';
+                        
+                        // 查找关联的借款
+                        let loanInfo = '-';
+                        if (transaction.loanId) {
+                            const loan = data.loans.find(l => l.id === transaction.loanId);
+                            if (loan) {
+                                loanInfo = loan.customerName;
+                            }
+                        }
+                        
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td class="table-cell">${formatDate(transaction.date)}</td>
+                            <td class="table-cell"><span class="${typeClass} font-medium">${typeText}</span></td>
+                            <td class="table-cell">${transaction.description}</td>
+                            <td class="table-cell">${loanInfo}</td>
+                            <td class="table-cell ${typeClass} font-medium">${formatCurrency(transaction.amount, loan.currency)}</td>
+                        `;
+                        
+                        tableBody.appendChild(row);
+                    });
+                }
+            }
+        }
+
+        // 导出报表
+        function exportReport() {
+            const reportType = document.getElementById('reportType').value;
+            const dateFrom = document.getElementById('reportDateFrom').value;
+            const dateTo = document.getElementById('reportDateTo').value;
+            
+            // 筛选数据
+            const filteredLoans = data.loans.filter(loan => {
+                return new Date(loan.date) >= new Date(dateFrom) && 
+                       new Date(loan.date) <= new Date(dateTo);
+            });
+            
+            const filteredTransactions = data.transactions.filter(transaction => {
+                return new Date(transaction.date) >= new Date(dateFrom) && 
+                       new Date(transaction.date) <= new Date(dateTo);
+            });
+            
+            let csvContent = '';
+            let filename = '';
+            
+            if (reportType === 'summary') {
+                // 财务摘要
+                filename = `财务摘要_${formatDateForFilename(dateFrom)}_${formatDateForFilename(dateTo)}.csv`;
+                csvContent = '日期,类型,描述,金额\n';
+                
+                // 合并借款和交易数据
+                const combinedData = [];
+                
+                filteredLoans.forEach(loan => {
+                    combinedData.push({
+                        date: formatDate(loan.date),
+                        type: '借款',
+                        description: `借款给 ${loan.customerName}`,
+                        amount: -loan.amount
+                    });
+                });
+                
+                filteredTransactions.forEach(transaction => {
+                    combinedData.push({
+                        date: formatDate(transaction.date),
+                        type: transaction.type === 'income' ? '收入' : '支出',
+                        description: transaction.description,
+                        amount: transaction.type === 'income' ? transaction.amount : -transaction.amount
+                    });
+                });
+                
+                // 按日期排序
+                combinedData.sort((a, b) => new Date(a.date) - new Date(b.date));
+                
+                combinedData.forEach(item => {
+                    csvContent += `${item.date},${item.type},${item.description},${item.amount}\n`;
+                });
+            } else if (reportType === 'loans') {
+                // 借款明细
+                filename = `借款明细_${formatDateForFilename(dateFrom)}_${formatDateForFilename(dateTo)}.csv`;
+                csvContent = '客户名称,联系方式,借款金额,货币类型,借款日期,还款日期,利息率,状态,备注\n';
+                
+                filteredLoans.forEach(loan => {
+                    const statusText = loan.status === 'active' ? '进行中' : 
+                                      loan.status === 'completed' ? '已完成' : '已逾期';
+                    const currencyText = loan.currency === 'THB' ? '泰铢' : '马币';
+                    
+                    csvContent += `${loan.customerName},${loan.customerContact},${loan.amount},${currencyText},${formatDate(loan.date)},${formatDate(loan.returnDate)},${loan.interestRate}%,${statusText},${loan.description || ''}\n`;
+                });
+            } else if (reportType === 'transactions') {
+                // 收支明细
+                filename = `收支明细_${formatDateForFilename(dateFrom)}_${formatDateForFilename(dateTo)}.csv`;
+                csvContent = '日期,类型,描述,关联借款,金额\n';
+                
+                filteredTransactions.forEach(transaction => {
+                    const typeText = transaction.type === 'income' ? '收入' : '支出';
+                    
+                    // 查找关联的借款
+                    let loanInfo = '-';
+                    if (transaction.loanId) {
+                        const loan = data.loans.find(l => l.id === transaction.loanId);
+                        if (loan) {
+                            loanInfo = loan.customerName;
+                        }
+                    }
+                    
+                    csvContent += `${formatDate(transaction.date)},${typeText},${transaction.description},${loanInfo},${transaction.amount}\n`;
+                });
+            }
+            
+            // 创建下载链接
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 填充借款下拉选择框
+        function populateLoanSelect() {
+            const loanSelect = document.getElementById('incomeLoanId');
+            
+            // 清空现有选项
+            loanSelect.innerHTML = '<option value="">-- 选择关联借款 --</option>';
+            
+            // 添加进行中的借款
+            const activeLoans = data.loans.filter(loan => loan.status === 'active');
+            
+            activeLoans.forEach(loan => {
+                const option = document.createElement('option');
+                option.value = loan.id;
+                option.textContent = `${loan.customerName} (${formatCurrency(loan.amount)})`;
+                loanSelect.appendChild(option);
+            });
+        }
+
+        // 生成唯一ID
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+        }
+
+        // 格式化货币
+        function formatCurrency(amount, currency = 'THB') {
+            const formattedAmount = amount.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
+            
+            switch(currency.toUpperCase()) {
+                case 'THB':
+                    return '฿' + formattedAmount;
+                case 'RM':
+                    return 'RM' + formattedAmount;
+                default:
+                    return '¥' + formattedAmount;
+            }
+        }
+
+        // 格式化日期
+        function formatDate(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('zh-CN');
+        }
+
+        // 格式化日期用于文件名
+        function formatDateForFilename(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            return `${date.getFullYear()}${(date.getMonth() + 1).toString().padStart(2, '0')}${date.getDate().toString().padStart(2, '0')}`;
+        }
+    </script>
+</body>
+</html>
